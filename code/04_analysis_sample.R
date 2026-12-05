@@ -4,11 +4,12 @@ if (!exists("ROOT")) source("code/00_setup.R")
 
 # ---------- individual data ----------
 df <- as.data.frame(fread(file.path(DERIVED, "cfps_1820_female.csv"), encoding = "UTF-8"))
+by_c <- sapply(paste0("tb1y_a_c", 1:10), function(v) suppressWarnings(as.numeric(df[[v]])))   # children's birth years (2020 roster)
 df <- df %>% mutate(
   educ = case_when(cfps2018eduy >= 9 & cfps2018eduy < 12 ~ "middle school",
                    cfps2018eduy >= 12 & cfps2018eduy < 16 ~ "high school",
                    cfps2018eduy >= 16 ~ "college", TRUE ~ "less than middle school"),
-  no_of_child_after14 = no_of_child_after16 + no_of_child_1416) %>%
+  no_of_child_after14 = rowSums(by_c >= 2015, na.rm = TRUE)) %>%    # births 2015-2020; births in 2014 or earlier are pre-2014
   # Birth pattern relative to policy limits; 5 = births above the limit ("disobey")
   mutate(birth = case_when(
     age_first_birth <= 25 & no_of_child == 1 ~ 1,
@@ -47,17 +48,21 @@ df2 <- df2 %>% mutate(
 
 # ---------- province-year inputs ----------
 college <- read.csv(file.path(DERIVED, "province_college.csv"))
+# Provincial controls; population comes from province_population.csv (code/03_province_panel.R). Guangxi is renamed so
+# that it matches the college counts and the CFPS province names.
 pc   <- read.csv(file.path(RAW_PROV, "gdp_control_province.csv"), check.names = FALSE); names(pc)[1] <- "Year"
-grad <- read.csv(file.path(RAW_PROV, "graduate.csv"))
+pop  <- read.csv(file.path(DERIVED, "province_population.csv"))
+pc   <- pc %>% mutate(Province_EN = dplyr::recode(Province_EN, Guangxi = "Guangxi Zhuang Autonomous Region")) %>% select(-population_all) %>%
+  full_join(pop %>% rename(population_all = population), by = c("Province_EN", "Year"))
+grad <- read.csv(file.path(RAW_PROV, "graduate.csv")) %>% mutate(Province_EN = dplyr::recode(Province_EN, Guangxi = "Guangxi Zhuang Autonomous Region"))
 panel <- pc %>% inner_join(college, by = c("Province_EN" = "Province", "Year")) %>%
-  left_join(grad %>% select(Province_EN, Year, high_grad), by = c("Province_EN", "Year")) %>%
-  mutate(prov_ratio = no_college / population_all, ln_col = log(no_college), ln_pop = log(population_all), ln_hs = log(high_grad)) %>%
-  select(Province_EN, Year, prov_ratio, ln_col, ln_pop, ln_hs)
+  mutate(prov_ratio = no_college / population_all, ln_pop = log(population_all)) %>%
+  select(Province_EN, Year, prov_ratio, ln_pop)
 
 # PCA: institutions per 10,000 residents in the birth province in the college-entry year
 df3 <- df2 %>% left_join(panel %>% select(Province_EN, Year, prov_ratio), by = c("provd_born" = "Province_EN", "college_entry_y" = "Year"))
 
-# Province controls (Table A1), lagged one year where indicated
+# Province controls (Online Resource Table A3), lagged one year where indicated
 ctrl <- pc %>% select(Province_EN, Year, gdp_percapita, population_all, second_share, gov_share, tech_share, educ_share) %>%
   left_join(grad %>% select(Province_EN, Year, high_grad), by = c("Province_EN", "Year")) %>%
   mutate(pop_all_million = population_all / 100, high_grad_pop = high_grad / pop_all_million) %>%
@@ -70,12 +75,13 @@ ctrl <- pc %>% select(Province_EN, Year, gdp_percapita, population_all, second_s
          lag_tech_share = dplyr::lag(tech_share), lag_educ_share = dplyr::lag(educ_share)) %>% ungroup() %>%
   select(Province_EN, Year, lag_gdp_percapita, lag_pop_all_million, high_grad_pop_chg, lag_gdp_percapita_chg, lag_high_grad_pop_chg,
          lag_second_share, lag_gov_share, lag_tech_share, lag_educ_share)
-# High school graduates per 100 residents when the cohort was 12 (1992 population filled with 1993)
+# High school graduates when the cohort was 12: per 100 residents and in logs.
+# Taken from graduate.csv directly, which starts in 1992, so the 1980 cohort is kept.
 pop93 <- pc %>% filter(Year == 1993) %>% select(Province_EN, pop93 = population_all)
 hs12 <- grad %>% select(Province_EN, Year, high_grad) %>% left_join(pc %>% select(Province_EN, Year, population_all), by = c("Province_EN", "Year")) %>%
   left_join(pop93, by = "Province_EN") %>%
   mutate(population_all = ifelse(is.na(population_all) & Year < 1993, pop93, population_all),
-         hs_pc_age12b = high_grad / (population_all / 100)) %>% select(Province_EN, Year, hs_pc_age12b)
+         hs_pc_age12b = high_grad / (population_all / 100), ln_hs_age12 = log(high_grad)) %>% select(Province_EN, Year, hs_pc_age12b, ln_hs_age12)
 
 # Birth-control fines and policy rules at age 10 (Ebenstein 2010 replication files)
 fines <- read_dta(file.path(RAW_PROV, "fines.dta"))
@@ -90,7 +96,6 @@ df3 <- df3 %>% left_join(ctrl, by = c("provd_born" = "Province_EN", "college_ent
   left_join(panel %>% select(Province_EN, Year, ln_pop_entry = ln_pop), by = c("provd_born" = "Province_EN", "college_entry_y" = "Year")) %>%
   mutate(y12 = tb1y_a_p + 12, year_10 = tb1y_a_p + 10) %>%
   left_join(hs12, by = c("provd_born" = "Province_EN", "y12" = "Year")) %>%
-  left_join(panel %>% select(Province_EN, Year, ln_hs_age12 = ln_hs), by = c("provd_born" = "Province_EN", "y12" = "Year")) %>%
   left_join(pfines, by = c("provd_born" = "english_name", "year_10" = "birthyear")) %>%
   filter(tb1y_a_p >= 1980 & tb1y_a_p <= 1990) %>%
   mutate(rural = ifelse(enc2utf8(qa301) == "农业户口", 1, 0), urban = 1 - rural,    # agricultural hukou
@@ -104,10 +109,30 @@ df3 <- df3 %>% left_join(ctrl, by = c("provd_born" = "Province_EN", "college_ent
          b_0to2_exact = ifelse(before14 == 0, as.numeric(no_of_child == 2), NA),
          b_1to2_exact = ifelse(before14 == 1, as.numeric(no_of_child == 2), NA),
          b_lt3to3 = ifelse(before14 < 3, as.numeric(no_of_child >= 3), NA),
-         fertility_gap = qka202 - no_of_child)
-# Composite index of lagged province characteristics (Table A1, column 7)
+         u_first_post  = as.numeric(before14 == 0 & no_of_child_after14 >= 1),    # Table 4, Panel C: k-th birth in 2015-2020, all women
+         u_second_post = as.numeric(before14 <= 1 & no_of_child >= 2),
+         u_third_post  = as.numeric(no_of_child >= 3 & no_of_child_after14 >= 1),  # any birth of order >= 3 in 2015-2020
+         # Table 4, Panel D: births above the policy limit (births after the first born in 2014 or earlier, plus births of order
+         # three or higher born in 2015-2020) and births within it; the two add up to the number of children
+         excess_births = pmax(before14 - 1, 0) + pmax(no_of_child - pmax(before14, 2), 0), within_births = no_of_child - excess_births,
+         fertility_gap = qka202 - no_of_child, trend2 = (trend - 1985)^2)
+# Regions for the region x cohort fixed effects in Online Resource Table A4 (as listed under Fig. 1)
+region_map <- c(Henan = "Central", Hubei = "Central", Hunan = "Central",
+  Shanghai = "East", Jiangsu = "East", Zhejiang = "East", Anhui = "East", Fujian = "East", Jiangxi = "East", Shandong = "East",
+  Beijing = "North", Tianjin = "North", Hebei = "North", Shanxi = "North",
+  Liaoning = "Northeast", Jilin = "Northeast", Heilongjiang = "Northeast", Shaanxi = "Northwest", Gansu = "Northwest", Qinghai = "Northwest",
+  Guangdong = "South", `Guangxi Zhuang Autonomous Region` = "South", Chongqing = "Southwest", Sichuan = "Southwest", Guizhou = "Southwest", Yunnan = "Southwest", Tibet = "Southwest")
+df3$region <- unname(region_map[df3$provd_born])
+
+# Placebo cohorts (Table 3, Panel C): women born 1970-79, each assigned the PCA of her birth province in the year she turned 27
+old <- df2 %>% filter(tb1y_a_p >= 1970 & tb1y_a_p <= 1979) %>% mutate(y27 = tb1y_a_p + 27) %>%
+  left_join(panel %>% select(Province_EN, Year, prov_ratio), by = c("provd_born" = "Province_EN", "y27" = "Year"))
+by_o <- sapply(paste0("tb1y_a_c", 1:10), function(v) suppressWarnings(as.numeric(old[[v]])))
+old$n_after27 <- rowSums(by_o >= old$y27, na.rm = TRUE)                   # children born at age 27 or later
+old <- old[complete.cases(old[, c("n_after27", "cfps2020eduy", "qv04", "prov_ratio")]), ]
+# Composite index of lagged province characteristics (Online Resource Table A3, column 7)
 pv <- c("lag_gdp_percapita_chg", "lag_pop_all_million", "lag_high_grad_pop_chg", "lag_second_share", "lag_gov_share", "lag_tech_share", "lag_educ_share")
 cc <- complete.cases(df3[, pv]); df3$prov_pca1 <- NA_real_; df3$prov_pca1[cc] <- prcomp(df3[cc, pv], scale. = TRUE)$x[, 1]
 
-saveRDS(list(df3 = df3, pc = pc, grad = grad, college = college), file.path(DERIVED, "analysis_objects.rds"))
+saveRDS(list(df3 = df3, old = old, pc = pc, grad = grad, college = college), file.path(DERIVED, "analysis_objects.rds"))
 cat("analysis sample (women born 1980-1990, before per-model missing values):", nrow(df3), "rows;", n_distinct(df3$provd_born), "birth provinces\n")
