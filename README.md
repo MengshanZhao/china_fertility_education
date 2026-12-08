@@ -2,7 +2,7 @@
 
 **Paper:** "Family Plans and Planning Policy: The Role of Women's Human Capital in Shaping China's Fertility Trends"
 
-These scripts reproduce every regression table in the article (Tables 2–5) and its Online Resource 1 (Tables A2–A7), and the regression numbers quoted in the text. They start from the raw CFPS files and province-level statistics. The descriptive tables (Table 1 and Online Resource Table A1) and the figures are not included.
+These scripts reproduce every regression table in the paper (Tables 2–6) and its appendix (Tables A2–A6), and the regression numbers quoted in the text. They start from the raw CFPS files and province-level statistics. The descriptive tables (Tables 1 and A1) and the figures are not included.
 
 ## Software
 
@@ -38,36 +38,36 @@ The full run takes about 20–30 minutes. Most of that time is spent converting 
 |---|---|
 | Table 2 | `table2_main.csv` |
 | Table 3, Panels A–D | `table3_iv_diagnostics.csv` |
-| Table 4, Panels A–D | `table4_parity.csv` |
-| Table 5 | `table5_mechanisms.csv` |
-| Online Resource Table A2 | `tableA2_province_correlates.csv` |
-| Online Resource Table A3 | `tableA3_province_controls.csv` |
-| Online Resource Table A4 | `tableA4_robustness.csv` |
-| Online Resource Table A5 | `tableA5_strictness_direct.csv` |
-| Online Resource Tables A6–A7 | `tableA6_A7_strictness_interactions.csv` |
-| Numbers in Section 5.5 (Likert item; gap between desired and actual children) | `text_numbers.csv` |
+| Table 4, Panels A–C | `table4_robustness.csv` |
+| Table 5, Panels A–D | `table5_parity.csv` |
+| Table 6 | `table6_mechanisms.csv` |
+| Table A2 | `tableA2_province_correlates.csv` |
+| Table A3 | `tableA3_province_controls.csv` |
+| Table A4 | `tableA4_strictness_direct.csv` |
+| Tables A5–A6 | `tableA5_A6_strictness_interactions.csv` |
+| Numbers in Section 6.3 and its footnotes (five-point items; gap between desired and actual children; Anderson–Rubin intervals for the public-sector post, gender-role and gap outcomes) | `text_numbers.csv` |
 
 ## Estimation details
 
 - **Sample:** women born 1980–1990 who completed the individual interview in both the 2018 and 2020 CFPS waves. Records with a first birth before age 12 or after 50 are dropped. Women born in Xinjiang, Ningxia, Inner Mongolia or Hainan are excluded. Each regression also drops observations with missing values in its own variables.
 - **Instrument (PCA):** the number of regular higher education institutions per 10,000 residents in the woman's birth province, measured in her college-entry year.
   - Population is the provincial year-end resident population. The official series starts in 2000; for 1990–1999 the 2000 value is projected backward with the province's 1999 natural growth rate (China Statistical Yearbook 2000, table 4-3).
-  - Three province-year counts of institutions are recording errors and are replaced by the average of the adjacent years: Heilongjiang 2002, Hunan 1998 and Yunnan 2008.
+  - Four province-year counts of institutions are recording errors and are replaced by the average of the adjacent years: Hunan 1998, Heilongjiang 2002, Guizhou 2003 and Yunnan 2008.
 - **College-entry year:** an approximation of the actual or potential gaokao year, inferred from the year the woman completed her highest level of schooling (`kw2y`):
   - college graduates: `kw2y − 4`
   - 12–15 years of schooling: `kw2y`
   - middle-school graduates: `kw2y + 3`
   - otherwise, or if `kw2y` is missing: birth year + 17
-- **Specification:** all 2SLS and OLS models include family socioeconomic status at age 14, birth-cohort fixed effects, birth-province fixed effects and province-specific linear trends. The strictness models (Online Resource Tables A5–A7) include cohort and province fixed effects only.
+- **Specification:** all 2SLS and OLS models include family socioeconomic status at age 14, birth-cohort fixed effects, birth-province fixed effects and province-specific linear trends. The strictness models (Tables A4–A6) include cohort and province fixed effects only.
 - **Births before and after 2014:** births are dated by the child's year of birth in the 2020 family roster. Births in 2014 or earlier count as pre-2014; births in 2015–2020, including 2020, count as post-2014.
 - **Standard errors** are clustered by birth province (25 clusters in the estimation samples).
-- **Bootstrap:** the standard deviations reported in brackets in Tables 2 and 5 come from 300 individual-level case-resampling replications (seed 20240624).
+- **Bootstrap:** the standard deviations reported in brackets in Tables 2 and 6 come from 300 individual-level case-resampling replications (seed 20240624).
 - **Table 3:**
   - Panel B's Anderson–Rubin confidence sets invert cluster-robust Anderson–Rubin tests. With one instrument the set solves a quadratic inequality, which the code solves in closed form.
   - Panel C is a placebo test. Women born 1970–1979 are assigned the PCA of their birth province in the year they turned 27 (1997–2006). The table compares the reduced form for their children born at age 27 or later with the reduced form for the main cohorts' number of children. The difference comes from a stacked regression with sample-specific coefficients.
   - Panel D follows the union-of-confidence-intervals approach of Conley, Hansen and Rossi (2012). The assumed direct effect of PCA equals a fraction (grid step 0.05) of the reduced-form effect of PCA on the outcome. The reported breakdown point is the smallest fraction at which the 95% confidence interval for the education effect includes zero.
-- **Table 4, Panel D:** births above the policy limit are births after the first among those born in 2014 or earlier, plus births of order three or higher born in 2015–2020; all other births are within the limit, so the two counts add up to the number of children.
-- **Online Resource Table A4:** Panel A re-estimates the main 2SLS models with region × birth-cohort fixed effects (the seven regions listed under Fig. 1), with province-specific quadratic trends, and without the four municipalities. Panel B drops one birth province at a time. Panel C reports wild cluster bootstrap p-values for the reduced form: 999 replications, Webb weights, null imposed, seed 20261029.
+- **Table 5, Panel D:** births above the policy limit are births after the first among those born in 2014 or earlier, plus births of order three or higher born in 2015–2020; all other births are within the limit, so the two counts add up to the number of children.
+- **Table 4:** Panel A re-estimates the main 2SLS models with region × birth-cohort fixed effects (the seven regions listed under Figure 1), with province-specific quadratic trends, and without the four municipalities. Panel B drops one birth province at a time. Panel C reports wild cluster bootstrap p-values for the reduced form: 999 replications, Webb weights, null imposed, seed 20261029.
 
 ## Variable codebook (constructed variables)
 
@@ -84,13 +84,14 @@ The full run takes about 20–30 minutes. Most of that time is spent converting 
 | `no_of_child_after14` | Children born in 2015–2020; `before14` = children born in 2014 or earlier | Children's birth years, 2020 roster |
 | `total_fert_with_intent` | Expected children: current children plus 1 if the woman plans a birth within two years | `qka205` (2020) |
 | `disobey` | Births above the policy limit: equals 1 unless the woman has no child, one child, or two children with at least one born after 2014. Women born 1981–1985 who plan a birth within two years are coded 0. | Constructed |
-| `ge2_before14`, `b_lt3to3`, etc. | Parity indicators before 2014 and transitions after 2014 (Table 4, Panels A–B) | Constructed |
-| `u_first_post`, `u_second_post`, `u_third_post` | First, second, and third or higher-order birth in 2015–2020, all women (Table 4, Panel C) | Constructed |
-| `excess_births`, `within_births` | Births above and within the policy limit (Table 4, Panel D) | Constructed |
+| `ge2_before14`, `b_lt3to3`, etc. | Parity indicators before 2014 and transitions after 2014 (Table 5, Panels A–B) | Constructed |
+| `u_first_post`, `u_second_post`, `u_third_post` | First, second, and third or higher-order birth in 2015–2020, all women (Table 5, Panel C) | Constructed |
+| `excess_births`, `within_births` | Births above and within the policy limit (Table 5, Panel D) | Constructed |
 | `n_after27` | Placebo cohorts (born 1970–1979): children born at age 27 or later (Table 3, Panel C) | Constructed |
 | `q_c`, `q_c_agree` | Agreement that "a woman is complete only when she has children" (1–5); indicator for agree or strongly agree (4–5) | `qm1103` (2020) |
 | `qka202` | Ideal number of children | `qka202` (2018) |
-| `help` | The woman's father or mother helped with housework or childcare in the past six months | `qf703_a_1`, `qf703_a_2` (2020) |
+| `q_b`, `q_b_agree` | Agreement that "it is better for a woman to marry well than to work well" (1–5); indicator for agree or strongly agree (4–5) | `qm1102` (2020) |
+| `q_a`, `q_a_agree` | Agreement that "men should focus on their careers and women on their families" (1–5); indicator for agree or strongly agree (4–5) | `qm1101` (2020) |
 | `govern_work` | Holds an official establishment post (*bianzhi*) in government, a public institution or a state-owned enterprise | `qg2032` (2020) |
 | `non_agri_work` | Works in a non-agricultural job | `qg101` (2020) |
 | `be_employed` | Employee, not self-employed | `jobclass` (2020) |

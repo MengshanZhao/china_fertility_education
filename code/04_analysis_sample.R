@@ -42,6 +42,7 @@ df2 <- df2 %>% mutate(
   be_employed   = ifelse(enc2utf8(jobclass) == "受雇", 1, 0),              # employee (not self-employed)
   govern_work   = ifelse(enc2utf8(qg2032) == "是", 1, 0),                      # establishment post (bianzhi)
   q_c_agree = ifelse(!is.na(q_c) & q_c %in% c(4, 5), 1, ifelse(!is.na(q_c), 0, NA)),
+  q_a_agree = ifelse(!is.na(q_a) & q_a %in% c(4, 5), 1, ifelse(!is.na(q_a), 0, NA)),
   qka202 = suppressWarnings(as.numeric(qka202)),
   total_fert_with_intent = no_of_child + want_kids,                                  # expected number of children
   trend = as.numeric(tb1y_a_p))
@@ -62,7 +63,7 @@ panel <- pc %>% inner_join(college, by = c("Province_EN" = "Province", "Year")) 
 # PCA: institutions per 10,000 residents in the birth province in the college-entry year
 df3 <- df2 %>% left_join(panel %>% select(Province_EN, Year, prov_ratio), by = c("provd_born" = "Province_EN", "college_entry_y" = "Year"))
 
-# Province controls (Online Resource Table A3), lagged one year where indicated
+# Province controls (Table A3), lagged one year where indicated
 ctrl <- pc %>% select(Province_EN, Year, gdp_percapita, population_all, second_share, gov_share, tech_share, educ_share) %>%
   left_join(grad %>% select(Province_EN, Year, high_grad), by = c("Province_EN", "Year")) %>%
   mutate(pop_all_million = population_all / 100, high_grad_pop = high_grad / pop_all_million) %>%
@@ -109,14 +110,14 @@ df3 <- df3 %>% left_join(ctrl, by = c("provd_born" = "Province_EN", "college_ent
          b_0to2_exact = ifelse(before14 == 0, as.numeric(no_of_child == 2), NA),
          b_1to2_exact = ifelse(before14 == 1, as.numeric(no_of_child == 2), NA),
          b_lt3to3 = ifelse(before14 < 3, as.numeric(no_of_child >= 3), NA),
-         u_first_post  = as.numeric(before14 == 0 & no_of_child_after14 >= 1),    # Table 4, Panel C: k-th birth in 2015-2020, all women
+         u_first_post  = as.numeric(before14 == 0 & no_of_child_after14 >= 1),    # Table 5, Panel C: k-th birth in 2015-2020, all women
          u_second_post = as.numeric(before14 <= 1 & no_of_child >= 2),
          u_third_post  = as.numeric(no_of_child >= 3 & no_of_child_after14 >= 1),  # any birth of order >= 3 in 2015-2020
-         # Table 4, Panel D: births above the policy limit (births after the first born in 2014 or earlier, plus births of order
+         # Table 5, Panel D: births above the policy limit (births after the first born in 2014 or earlier, plus births of order
          # three or higher born in 2015-2020) and births within it; the two add up to the number of children
          excess_births = pmax(before14 - 1, 0) + pmax(no_of_child - pmax(before14, 2), 0), within_births = no_of_child - excess_births,
          fertility_gap = qka202 - no_of_child, trend2 = (trend - 1985)^2)
-# Regions for the region x cohort fixed effects in Online Resource Table A4 (as listed under Fig. 1)
+# Regions for the region x cohort fixed effects in Table 4 (as listed under Figure 1)
 region_map <- c(Henan = "Central", Hubei = "Central", Hunan = "Central",
   Shanghai = "East", Jiangsu = "East", Zhejiang = "East", Anhui = "East", Fujian = "East", Jiangxi = "East", Shandong = "East",
   Beijing = "North", Tianjin = "North", Hebei = "North", Shanxi = "North",
@@ -130,7 +131,7 @@ old <- df2 %>% filter(tb1y_a_p >= 1970 & tb1y_a_p <= 1979) %>% mutate(y27 = tb1y
 by_o <- sapply(paste0("tb1y_a_c", 1:10), function(v) suppressWarnings(as.numeric(old[[v]])))
 old$n_after27 <- rowSums(by_o >= old$y27, na.rm = TRUE)                   # children born at age 27 or later
 old <- old[complete.cases(old[, c("n_after27", "cfps2020eduy", "qv04", "prov_ratio")]), ]
-# Composite index of lagged province characteristics (Online Resource Table A3, column 7)
+# Composite index of lagged province characteristics (Table A3, column 7)
 pv <- c("lag_gdp_percapita_chg", "lag_pop_all_million", "lag_high_grad_pop_chg", "lag_second_share", "lag_gov_share", "lag_tech_share", "lag_educ_share")
 cc <- complete.cases(df3[, pv]); df3$prov_pca1 <- NA_real_; df3$prov_pca1[cc] <- prcomp(df3[cc, pv], scale. = TRUE)$x[, 1]
 

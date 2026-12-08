@@ -2,9 +2,9 @@
 # (1) Number of regular higher education institutions by province and year.
 #     2000-2020: China City Statistical Yearbook, city-level counts summed to provinces.
 #     1993-1999: provincial counts (province_college_9398.xlsx).
-#     Three province-year counts are recording errors and are replaced by the average of the adjacent years:
+#     Four province-year counts are recording errors and are replaced by the average of the adjacent years:
 #     Heilongjiang 2002 (68; 38 in 2001 and 54 in 2003), Hunan 1998 (36; 46 in 1997 and 50 in 1999),
-#     Yunnan 2008 (15; 54 in 2007 and 52 in 2009).
+#     Guizhou 2003 (27; 20 in 2002 and 18 in 2004), Yunnan 2008 (15; 54 in 2007 and 52 in 2009).
 # (2) Provincial year-end resident population (10,000 persons). The official series starts in 2000
 #     (province_population_2000_2023.xlsx); for 1990-1999 the 2000 value is projected backward with the province's
 #     1999 natural growth rate (China Statistical Yearbook 2000, table 4-3). Before 1997 the college counts for Sichuan
@@ -34,7 +34,8 @@ college_9398 <- data.frame(Province = p9398$Province, Year = p9398[[year_col]], 
 college <- bind_rows(college_0020, college_9398) %>% mutate(Province = str_to_title(Province), no_college = as.numeric(no_college)) %>%
   mutate(no_college = case_when(Province == "Heilongjiang" & Year == 2002 ~ (38 + 54) / 2,
                                 Province == "Hunan" & Year == 1998 ~ (46 + 50) / 2,
-                                Province == "Yunnan" & Year == 2008 ~ (54 + 52) / 2, TRUE ~ no_college))
+                                Province == "Yunnan" & Year == 2008 ~ (54 + 52) / 2,
+                                Province == "Guizhou" & Year == 2003 ~ (20 + 18) / 2, TRUE ~ no_college))
 write.csv(college, file.path(DERIVED, "province_college.csv"), row.names = FALSE)
 cat("province-year college counts:", nrow(college), "rows\n")
 

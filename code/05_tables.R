@@ -1,9 +1,9 @@
-# All regression tables, numbered as in the article (Tables 2-5) and its Online Resource 1 (Tables A2-A7).
+# All regression tables, numbered as in the paper (Tables 2-6) and its appendix (Tables A2-A6).
 # Standard errors are clustered by province of birth throughout.
-# Outputs (output/): table2_main.csv, table3_iv_diagnostics.csv, table4_parity.csv, table5_mechanisms.csv,
-#   tableA2_province_correlates.csv, tableA3_province_controls.csv, tableA4_robustness.csv, tableA5_strictness_direct.csv,
-#   tableA6_A7_strictness_interactions.csv, text_numbers.csv
-# Runtime: about 10-15 minutes (300 bootstrap replications for Tables 2 and 5; 999 wild bootstrap replications for Table A4).
+# Outputs (output/): table2_main.csv, table3_iv_diagnostics.csv, table4_robustness.csv, table5_parity.csv,
+#   table6_mechanisms.csv, tableA2_province_correlates.csv, tableA3_province_controls.csv, tableA4_strictness_direct.csv,
+#   tableA5_A6_strictness_interactions.csv, text_numbers.csv
+# Runtime: about 10-15 minutes (300 bootstrap replications for Tables 2 and 6; 999 wild bootstrap replications for Table 4).
 if (!exists("ROOT")) source("code/00_setup.R")
 obj <- readRDS(file.path(DERIVED, "analysis_objects.rds"))
 df3 <- obj$df3; old <- obj$old; pc <- obj$pc; grad <- obj$grad; college <- obj$college
@@ -46,16 +46,16 @@ T3 <- pretty(bind_rows(lapply(c("age_first_birth", "dummy_no_25", "dummy_no_30",
 write.csv(T3, file.path(OUT, "table2_main.csv"), row.names = FALSE)
 cat("\nTable 2\n"); print(T3 %>% select(outcome, N, IV_cell, IV_boot_sd, OLS_cell, OLS_boot_sd, F_cluster, partial_R2), row.names = FALSE)
 
-# ---------- Table 5: mechanisms ----------
-T10 <- pretty(bind_rows(lapply(c("q_c_agree", "qka202", "help", "govern_work", "non_agri_work", "be_employed"), est, boot = 300)))
-write.csv(T10, file.path(OUT, "table5_mechanisms.csv"), row.names = FALSE)
-cat("\nTable 5\n"); print(T10 %>% select(outcome, N, mean, IV_cell, IV_boot_sd, OLS_cell, OLS_boot_sd, F_cluster), row.names = FALSE)
+# ---------- Table 6: mechanisms ----------
+T10 <- pretty(bind_rows(lapply(c("q_c_agree", "qka202", "q_a_agree", "govern_work", "non_agri_work", "be_employed"), est, boot = 300)))
+write.csv(T10, file.path(OUT, "table6_mechanisms.csv"), row.names = FALSE)
+cat("\nTable 6\n"); print(T10 %>% select(outcome, N, mean, IV_cell, IV_boot_sd, OLS_cell, OLS_boot_sd, F_cluster), row.names = FALSE)
 
-# ---------- Table 4: parity before and after the 2014 relaxation (Panel C: all women; Panel D: births within and above limits) ----------
+# ---------- Table 5: parity before and after the 2014 relaxation (Panel C: all women; Panel D: births within and above limits) ----------
 T7 <- pretty(bind_rows(lapply(c("ge1_before14", "ge2_before14", "ge3_before14", "b_0to1", "b_0to2_exact", "b_1to2_exact", "b_lt3to3",
                                 "u_first_post", "u_second_post", "u_third_post", "no_of_child", "within_births", "excess_births"), est)))
-write.csv(T7, file.path(OUT, "table4_parity.csv"), row.names = FALSE)
-cat("\nTable 4\n"); print(T7 %>% select(outcome, N, mean, IV_cell, OLS_cell, IV_pct_of_mean, F_cluster), row.names = FALSE)
+write.csv(T7, file.path(OUT, "table5_parity.csv"), row.names = FALSE)
+cat("\nTable 5\n"); print(T7 %>% select(outcome, N, mean, IV_cell, OLS_cell, IV_pct_of_mean, F_cluster), row.names = FALSE)
 
 # ---------- Table 3: first stage, weak-IV-robust inference, placebo, plausibly exogenous ----------
 # Cluster-robust Anderson-Rubin set. The AR regression of (y - b0*educ) on PCA has coefficient RF - b0*FS and clustered
@@ -116,7 +116,7 @@ T4 <- bind_rows(
 write.csv(T4, file.path(OUT, "table3_iv_diagnostics.csv"), row.names = FALSE)
 cat("\nTable 3\n"); print(T4, row.names = FALSE)
 
-# ---------- Online Resource Table A4: robustness (specifications, samples, leave one province out, wild cluster bootstrap) ----------
+# ---------- Table 4: robustness (specifications, samples, leave one province out, wild cluster bootstrap) ----------
 key <- c("age_first_birth", "no_of_child", "disobey", "ge2_before14", "u_third_post")
 T6A <- bind_rows(
   bind_rows(lapply(key, est)) %>% mutate(spec = "baseline"),
@@ -141,11 +141,11 @@ wcb <- function(y, B = 999) {        # wild cluster bootstrap-t of the reduced f
 T6C <- bind_rows(lapply(c(key, "b_lt3to3"), wcb))
 T6 <- bind_rows(pretty(T6A) %>% select(spec, outcome, N, IV, IV_se, IV_p, F_cluster, IV_cell),
                 T6B %>% mutate(spec = "leave one province out"), T6C %>% mutate(spec = "wild cluster bootstrap"))
-write.csv(T6, file.path(OUT, "tableA4_robustness.csv"), row.names = FALSE)
-cat("\nTable A4\n"); print(T6A %>% transmute(spec, outcome, IV = fmt(IV, IV_se, IV_p), F = round(F_cluster, 1), N), row.names = FALSE)
+write.csv(T6, file.path(OUT, "table4_robustness.csv"), row.names = FALSE)
+cat("\nTable 4\n"); print(T6A %>% transmute(spec, outcome, IV = fmt(IV, IV_se, IV_p), F = round(F_cluster, 1), N), row.names = FALSE)
 print(T6B, row.names = FALSE); print(T6C, row.names = FALSE)
 
-# ---------- Online Resource Table A3: province-level controls ----------
+# ---------- Table A3: province-level controls ----------
 specs <- list(`(1)` = character(0), `(2)` = "lag_gdp_percapita", `(3)` = "lag_pop_all_million", `(4)` = "high_grad_pop_chg",
               `(5)` = "hs_pc_age12b", `(6)` = c("ln_hs_age12", "ln_pop_entry"), `(7)` = "prov_pca1")
 A1 <- bind_rows(lapply(names(specs), function(s) bind_rows(lapply(
@@ -155,9 +155,9 @@ A1 <- pretty(A1); write.csv(A1, file.path(OUT, "tableA3_province_controls.csv"),
 cat("\nTable A3\n"); print(A1 %>% select(spec, outcome, IV_cell) %>% pivot_wider(names_from = spec, values_from = IV_cell) %>% as.data.frame(), row.names = FALSE)
 print(A1 %>% filter(outcome == "no_of_child") %>% select(spec, N, F_cluster), row.names = FALSE)
 
-# ---------- Online Resource Tables A6-A7 (strictness interactions) and A5 (direct effect): cohort + province FE ----------
+# ---------- Tables A5-A6 (strictness interactions) and A4 (direct effect): cohort + province FE ----------
 FE2 <- "tb1y_a_p + provd_born"
-S <- bind_rows(lapply(c("age_first_birth", "dummy_no_25", "dummy_no_30", "no_of_child", "total_fert_with_intent", "disobey", "q_c_agree", "qka202", "help"), function(y) {
+S <- bind_rows(lapply(c("age_first_birth", "dummy_no_25", "dummy_no_30", "no_of_child", "total_fert_with_intent", "disobey", "q_c_agree", "qka202", "q_a_agree"), function(y) {
   d  <- df3[complete.cases(df3[, c(y, "cfps2020eduy", "prov_ratio", "strict", "qv04")]), ]
   ol <- feols(as.formula(sprintf("%s ~ cfps2020eduy + strict + cfps2020eduy:strict + qv04 | %s", y, FE2)), d, cluster = ~provd_born)
   iv <- feols(as.formula(sprintf("%s ~ strict + qv04 | %s | cfps2020eduy + cfps2020eduy:strict ~ prov_ratio + prov_ratio:strict", y, FE2)), d, cluster = ~provd_born)
@@ -171,11 +171,11 @@ S <- bind_rows(lapply(c("age_first_birth", "dummy_no_25", "dummy_no_30", "no_of_
              T9_IV_interaction = g(iv, "fit_cfps2020eduy:strict"), T9_IV_strictness = g(iv, "strict"), T9_IV_education = g(iv, "fit_cfps2020eduy"),
              A2_N = nobs(di), A2_strictness = g(di, "strict"), A2_education = g(di, "cfps2020eduy"))
 }))
-write.csv(S %>% select(outcome, N, F_joint_cluster, starts_with("T8"), starts_with("T9")), file.path(OUT, "tableA6_A7_strictness_interactions.csv"), row.names = FALSE)
-write.csv(S %>% select(outcome, A2_N, A2_strictness, A2_education), file.path(OUT, "tableA5_strictness_direct.csv"), row.names = FALSE)
-cat("\nTables A5, A6, A7\n"); print(S, row.names = FALSE)
+write.csv(S %>% select(outcome, N, F_joint_cluster, starts_with("T8"), starts_with("T9")), file.path(OUT, "tableA5_A6_strictness_interactions.csv"), row.names = FALSE)
+write.csv(S %>% select(outcome, A2_N, A2_strictness, A2_education), file.path(OUT, "tableA4_strictness_direct.csv"), row.names = FALSE)
+cat("\nTables A4, A5, A6\n"); print(S, row.names = FALSE)
 
-# ---------- Online Resource Table A2: PCA and province characteristics (province-year panel, 1998-2010) ----------
+# ---------- Table A2: PCA and province characteristics (province-year panel, 1998-2010) ----------
 pop93 <- pc %>% filter(Year == 1993) %>% select(Province_EN, pop93 = population_all)
 hs_lag5 <- grad %>% select(Province_EN, Year, high_grad) %>% left_join(pc %>% select(Province_EN, Year, population_all), by = c("Province_EN", "Year")) %>%
   left_join(pop93, by = "Province_EN") %>% mutate(population_all = ifelse(is.na(population_all) & Year < 1993, pop93, population_all),
@@ -192,7 +192,13 @@ T5 <- bind_rows(lapply(v5, function(x) { m <- feols(as.formula(sprintf("college_
 write.csv(T5, file.path(OUT, "tableA2_province_correlates.csv"), row.names = FALSE)
 cat("\nTable A2\n"); print(T5, row.names = FALSE)
 
-# ---------- Numbers quoted in the text ----------
-TX <- pretty(bind_rows(lapply(c("q_c", "fertility_gap"), est)))
+# ---------- Numbers quoted in the text (Section 6.3 and its footnotes) ----------
+# q_c: five-point item behind "Subjective Value of Birth"; fertility_gap: desired minus actual number of children;
+# q_b, q_b_agree: "it is better for a woman to marry well than to work well" (five-point item; agree or strongly agree);
+# govern_work, q_a_agree: Table 6 outcomes whose Anderson-Rubin intervals are quoted in the text.
+df3 <- df3 %>% mutate(q_b_agree = ifelse(!is.na(q_b) & q_b %in% c(4, 5), 1, ifelse(!is.na(q_b), 0, NA)))
+TX <- pretty(bind_rows(lapply(c("q_c", "fertility_gap", "q_b_agree", "q_b", "govern_work", "q_a_agree"), est)))
+TX <- bind_cols(TX, bind_rows(lapply(TX$outcome, function(y) as.data.frame(t(ar_set(y))))))
 write.csv(TX, file.path(OUT, "text_numbers.csv"), row.names = FALSE)
-cat("\nText: Likert item and desired-minus-actual gap\n"); print(TX %>% select(outcome, N, IV_cell, OLS_cell), row.names = FALSE)
+cat("\nText: Likert items, desired-minus-actual gap, Anderson-Rubin intervals\n")
+print(TX %>% select(outcome, N, IV_cell, OLS_cell, ar_lo, ar_hi), row.names = FALSE)
